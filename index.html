@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>image losbifier</title>
+<meta name="author" content="xyzrat">
+<meta name="description" content="your screenshots will never look good again with this tool! download today for free starting at $5.99">
+<meta property="og:title" content="image losbifier">
+<meta property="og:description" content="your screenshots will never look good again with this tool! download today for free starting at $5.99">
+<meta property="og:site_name" content="xyzrat">
+<meta property="article:author" content="xyzrat">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="image losbifier">
+<meta name="twitter:description" content="your screenshots will never look good again with this tool! download today for free starting at $5.99">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Comic+Relief:wght@400;700&display=swap');
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:"Comic Relief",cursive}
+body{padding:12px}
+main{max-width:1100px;margin:0 auto}
+h1{font-size:30px;margin:0 0 4px;font-weight:normal}
+p{margin:0 0 18px}
+*{font-family:"Comic Relief",cursive}button,input{font:inherit;color:inherit}
+button{background:#171717;border:1px solid #555;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+input[type=file]{max-width:100%}
+#dropZone{margin:8px 0 10px}
+#workspace{display:none}
+.toolbar,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#fileName{overflow-wrap:anywhere}#fileNameInput{width:min(360px,70vw);background:#111;border:1px solid #555;padding:6px;color:#fff}#fileExtension{white-space:nowrap}
+#stage{display:flex;justify-content:center;align-items:center;min-height:0;min-width:0;overflow:visible;padding:12px}
+#imageStage{position:relative;display:inline-block;max-width:100%;line-height:0;user-select:none;overflow:visible;isolation:isolate}
+#visuals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+#previewPanel{min-width:0;min-height:0;padding:4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#previewImage{display:block;width:100%;height:auto;max-height:55dvh;object-fit:contain;-webkit-user-drag:auto;user-select:auto;cursor:default}
+@media(max-width:600px){body{padding:6px}h1{font-size:24px;margin-bottom:2px}.toolbar{gap:5px;margin:4px 0}#fileNameInput{width:min(42vw,180px);padding:4px}button{padding:5px 8px}#visuals{grid-template-columns:minmax(0,1fr);gap:8px}#stage{padding:14px 8px}#sourceImage{max-height:42dvh;max-width:100%;width:auto;height:auto}#previewImage{max-height:30dvh;width:auto;max-width:100%;height:auto}#previewPanel{padding:2px;max-height:31dvh}.actions{margin:5px 0}#status{margin-top:2px;min-height:0}}
+#sourceImage{display:block;max-width:100%;max-height:55dvh;width:auto;height:auto;pointer-events:none;-webkit-user-drag:none}
+#selection{position:absolute;border:1px solid white;touch-action:none;cursor:move;opacity:.5;z-index:2}
+.shade{position:absolute;background:#0009;pointer-events:none;z-index:1}
+.shade-top,.shade-bottom{left:0;width:100%}
+.shade-left,.shade-right{top:0;height:100%}
+.thirds{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent calc(33.333% - .5px),#ffffffa8 calc(33.333% - .5px),#ffffffa8 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),#ffffffa8 calc(66.666% - .5px),#ffffffa8 calc(66.666% + .5px),transparent calc(66.666% + .5px)),linear-gradient(to bottom,transparent calc(33.333% - .5px),#ffffffa8 calc(33.333% - .5px),#ffffffa8 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),#ffffffa8 calc(66.666% - .5px),#ffffffa8 calc(66.666% + .5px),transparent calc(66.666% + .5px))}
+.handle{position:absolute;width:22px;height:22px;background:transparent;border:0;border-radius:50%;touch-action:none;display:flex;align-items:center;justify-content:center;z-index:2}.handle::after{content:"";display:block;width:10px;height:10px;background:#fff;border:1px solid #000;border-radius:50%;pointer-events:none}
+.n{left:50%;top:0;transform:translate(-50%,-50%);cursor:n-resize}
+.s{left:50%;bottom:0;transform:translate(-50%,50%);cursor:s-resize}
+.e{right:0;top:50%;transform:translate(50%,-50%);cursor:e-resize}
+.w{left:0;top:50%;transform:translate(-50%,-50%);cursor:w-resize}
+.ne{right:0;top:0;transform:translate(50%,-50%);cursor:ne-resize}
+.nw{left:0;top:0;transform:translate(-50%,-50%);cursor:nw-resize}
+.se{right:0;bottom:0;transform:translate(50%,50%);cursor:se-resize}
+.sw{left:0;bottom:0;transform:translate(-50%,50%);cursor:sw-resize}
+.moveHandle{left:50%;bottom:-34px;transform:translateX(-50%);cursor:move}
+.moveHandle::after{width:12px;height:12px}
+#status{margin-top:12px;min-height:1.5em}
+@media(max-width:600px){.handle{width:34px;height:34px}.moveHandle{bottom:-36px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Losbifier</h1>
+  <div id="dropZone">
+    <input id="fileInput" type="file" accept="image/*,.avif,.heic,.heif,.tif,.tiff,.bmp,.svg">
+  </div>
+  <section id="workspace">
+    <div class="toolbar">
+      <label for="fileNameInput">File name:</label><input id="fileNameInput" type="text" aria-label="File name without extension"><span id="fileExtension"></span>
+      <button id="resetBtn" type="button">Reset crop</button>
+    </div>
+    <div id="visuals">
+      <div id="stage">
+      <div id="imageStage">
+        <img id="sourceImage" alt="Image to crop">
+        <div class="shade shade-top" aria-hidden="true"></div>
+        <div class="shade shade-bottom" aria-hidden="true"></div>
+        <div class="shade shade-left" aria-hidden="true"></div>
+        <div class="shade shade-right" aria-hidden="true"></div>
+        <div id="selection">
+          <span class="thirds"></span>
+          <span class="handle n" data-handle="n"></span>
+          <span class="handle s" data-handle="s"></span>
+          <span class="handle e" data-handle="e"></span>
+          <span class="handle w" data-handle="w"></span>
+          <span class="handle ne" data-handle="ne"></span>
+          <span class="handle nw" data-handle="nw"></span>
+          <span class="handle se" data-handle="se"></span>
+          <span class="handle sw" data-handle="sw"></span>
+          <span class="handle moveHandle" data-handle="move" aria-label="Move crop" title="Move crop"></span>
+        </div>
+      </div>
+      </div>
+      <div id="previewPanel"><img id="previewImage" alt="Cropped image preview" draggable="true" aria-label="Cropped image preview"></div>
+    </div>
+    <div class="actions">
+      <a id="downloadLink" href="#">Download Image</a>
+    </div>
+    <div id="status" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+const fileInput=document.getElementById('fileInput');
+const workspace=document.getElementById('workspace');
+const img=document.getElementById('sourceImage');
+const selection=document.getElementById('selection');
+const shadeTop=document.querySelector('.shade-top');
+const shadeBottom=document.querySelector('.shade-bottom');
+const shadeLeft=document.querySelector('.shade-left');
+const shadeRight=document.querySelector('.shade-right');
+const downloadLink=document.getElementById('downloadLink');
+const fileNameInput=document.getElementById('fileNameInput');
+const fileExtension=document.getElementById('fileExtension');
+const preview=document.getElementById('previewImage');
+let downloadReady=false;
+let file=null,objectUrl=null,crop=null,naturalW=0,naturalH=0,gesture=null;
+
+function status(message){}
+function bounds(){return img.getBoundingClientRect()}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function displayCrop(){
+  if(!crop)return;
+  const r=bounds(),sx=r.width/naturalW,sy=r.height/naturalH;
+  selection.style.left=(crop.x*sx)+'px';
+  selection.style.top=(crop.y*sy)+'px';
+  selection.style.width=(crop.w*sx)+'px';
+  selection.style.height=(crop.h*sy)+'px';
+
+  const stageW=r.width,stageH=r.height;
+  const left=crop.x*sx,top=crop.y*sy;
+  const width=crop.w*sx,height=crop.h*sy;
+  shadeTop.style.cssText=`left:0;top:0;width:${stageW}px;height:${top}px`;
+  shadeBottom.style.cssText=`left:0;top:${top+height}px;width:${stageW}px;height:${Math.max(0,stageH-top-height)}px`;
+  shadeLeft.style.cssText=`left:0;top:${top}px;width:${left}px;height:${height}px`;
+  shadeRight.style.cssText=`left:${left+width}px;top:${top}px;width:${Math.max(0,stageW-left-width)}px;height:${height}px`;
+  updatePreview();
+}
+
+function updatePreview(){
+  if(!crop||!naturalW||!naturalH)return;
+  const x=Math.max(0,Math.round(crop.x)),y=Math.max(0,Math.round(crop.y));
+  const cw=Math.max(1,Math.min(naturalW-x,Math.round(crop.w)));
+  const ch=Math.max(1,Math.min(naturalH-y,Math.round(crop.h)));
+  const ratio=naturalW/naturalH;
+  let outW=cw,outH=cw/ratio;
+  if(outH<ch){outH=ch;outW=ch*ratio;}
+  const renderCanvas=document.createElement('canvas');
+  renderCanvas.width=Math.max(1,Math.round(outW));
+  renderCanvas.height=Math.max(1,Math.round(outH));
+  const ctx=renderCanvas.getContext('2d');
+  ctx.clearRect(0,0,renderCanvas.width,renderCanvas.height);
+  ctx.drawImage(img,x,y,cw,ch,0,0,renderCanvas.width,renderCanvas.height);
+  preview.src=renderCanvas.toDataURL('image/png');
+}
+
+function setFullCrop(){
+  crop={x:0,y:0,w:naturalW,h:naturalH};
+  displayCrop();downloadReady=false;
+}
+function loadFile(f){
+  if(!f)return;
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  file=f;objectUrl=URL.createObjectURL(f);status('Loading image…');
+  img.onload=()=>{
+    naturalW=img.naturalWidth;naturalH=img.naturalHeight;
+    const dot=f.name.lastIndexOf('.');
+    const importedBase=dot>0?f.name.slice(0,dot):f.name;
+    fileNameInput.value=importedBase.endsWith('-losbified')?importedBase:importedBase+'-losbified';
+    fileExtension.textContent=dot>0?f.name.slice(dot):'';
+    workspace.style.display='block';
+    setFullCrop();
+    status('');
+  };
+  img.onerror=()=>status('This image format is not supported by your browser. Try PNG, JPEG, or WebP.');
+  img.src=objectUrl;
+}
+fileInput.addEventListener('click',()=>{fileInput.value=''});
+fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
+const dropZone=document.getElementById('dropZone');
+dropZone.addEventListener('dragover',e=>e.preventDefault());
+dropZone.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0]);});
+
+function point(e, clampToImage=true){
+  const r=bounds();
+  const x=(e.clientX-r.left)*naturalW/r.width;
+  const y=(e.clientY-r.top)*naturalH/r.height;
+  return clampToImage
+    ? {x:clamp(x,0,naturalW),y:clamp(y,0,naturalH)}
+    : {x,y};
+}
+selection.addEventListener('pointerdown',e=>{
+  if(!crop)return;
+  e.preventDefault();e.stopPropagation();
+  const handle=e.target.dataset.handle||'move';
+  const p=point(e,handle!=='move');
+  gesture={pointerId:e.pointerId,handle,start:p,initial:{...crop}};
+  selection.setPointerCapture(e.pointerId);
+});
+selection.addEventListener('pointermove',e=>{
+  if(!gesture||gesture.pointerId!==e.pointerId)return;
+  e.preventDefault();
+  const g=gesture,o=g.initial;
+  const p=point(e,g.handle!=='move');
+  const dx=p.x-g.start.x,dy=p.y-g.start.y;
+  let left=o.x,top=o.y,right=o.x+o.w,bottom=o.y+o.h;
+  if(g.handle==='move'){
+    left=clamp(o.x+dx,0,naturalW-o.w);top=clamp(o.y+dy,0,naturalH-o.h);
+    crop={x:left,y:top,w:o.w,h:o.h};
+  }else if(['ne','nw','se','sw'].includes(g.handle)){
+    const anchorX=g.handle.includes('w')?right:left;
+    const anchorY=g.handle.includes('n')?bottom:top;
+    const signX=g.handle.includes('w')?-1:1;
+    const signY=g.handle.includes('n')?-1:1;
+    const ratio=o.w/o.h;
+    const wantedW=Math.max(1,signX*(p.x-anchorX));
+    const wantedH=Math.max(1,signY*(p.y-anchorY));
+    let newW=Math.max(wantedW,wantedH*ratio);
+    const maxW=Math.min(signX<0?anchorX:naturalW-anchorX,
+                        (signY<0?anchorY:naturalH-anchorY)*ratio);
+    newW=clamp(newW,1,Math.max(1,maxW));
+    const newH=newW/ratio;
+    left=signX<0?anchorX-newW:anchorX;
+    top=signY<0?anchorY-newH:anchorY;
+    crop={x:left,y:top,w:newW,h:newH};
+  }else{
+    if(g.handle.includes('w'))left=clamp(o.x+dx,0,right-1);
+    if(g.handle.includes('e'))right=clamp(o.x+o.w+dx,left+1,naturalW);
+    if(g.handle.includes('n'))top=clamp(o.y+dy,0,bottom-1);
+    if(g.handle.includes('s'))bottom=clamp(o.y+o.h+dy,top+1,naturalH);
+    crop={x:left,y:top,w:right-left,h:bottom-top};
+  }
+  downloadReady=false;
+  displayCrop();
+});
+function endGesture(e){if(gesture&&gesture.pointerId===e.pointerId)gesture=null}
+selection.addEventListener('pointerup',endGesture);
+selection.addEventListener('pointercancel',endGesture);
+document.getElementById('resetBtn').onclick=()=>{setFullCrop();status('Crop reset.')};
+window.addEventListener('resize',displayCrop);
+
+async function prepareDownload(){
+  if(!crop||!file)return;
+  const x=Math.max(0,Math.round(crop.x)),y=Math.max(0,Math.round(crop.y));
+  const cw=Math.max(1,Math.min(naturalW-x,Math.round(crop.w)));
+  const ch=Math.max(1,Math.min(naturalH-y,Math.round(crop.h)));
+  const ratio=naturalW/naturalH;
+  let outW=cw,outH=cw/ratio;
+  if(outH<ch){outH=ch;outW=ch*ratio;}
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(outW));canvas.height=Math.max(1,Math.round(outH));
+  const ctx=canvas.getContext('2d');
+  const mime=['image/jpeg','image/png','image/webp'].includes(file.type)?file.type:'image/png';
+  if(mime==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);}
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,x,y,cw,ch,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,.94));
+  if(!blob){status('Export failed.');return;}
+  const base=(fileNameInput.value.trim()||'image');
+  const ext=mime==='image/jpeg'?'.jpg':mime==='image/webp'?'.webp':'.png';
+  const outName=base+ext;
+  if(downloadLink.dataset.url)URL.revokeObjectURL(downloadLink.dataset.url);
+  const url=URL.createObjectURL(blob);
+  downloadLink.href=url;
+  downloadLink.download=outName;
+  downloadLink.dataset.url=url;
+  downloadReady=true;
+  downloadLink.click();
+}
+downloadLink.addEventListener('click',e=>{
+  if(!downloadReady){
+    e.preventDefault();
+    prepareDownload();
+  }
+});
+</script>
+</body>
+</html>
