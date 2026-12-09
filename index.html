@@ -29,13 +29,13 @@ input[type=file]{max-width:100%}
 #workspace{display:none}
 .toolbar,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 #fileName{overflow-wrap:anywhere}#fileNameInput{width:min(360px,70vw);background:#111;border:1px solid #555;padding:6px;color:#fff}#fileExtension{white-space:nowrap}
-#stage{display:flex;justify-content:center;align-items:center;min-height:0;min-width:0;overflow:visible;padding:12px}
-#imageStage{position:relative;display:inline-block;max-width:100%;line-height:0;user-select:none;overflow:visible;isolation:isolate}
+#stage{display:flex;justify-content:center;align-items:center;width:100%;height:55dvh;min-height:0;min-width:0;overflow:visible;padding:12px}
+#imageStage{position:relative;display:inline-block;line-height:0;user-select:none;overflow:visible;isolation:isolate}
 #visuals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
 #previewPanel{min-width:0;min-height:0;padding:4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #previewImage{display:block;width:100%;height:auto;max-height:55dvh;object-fit:contain;-webkit-user-drag:auto;user-select:auto;cursor:default}
-@media(max-width:600px){body{padding:6px}h1{font-size:24px;margin-bottom:2px}.toolbar{gap:5px;margin:4px 0}#fileNameInput{width:min(42vw,180px);padding:4px}button{padding:5px 8px}#visuals{grid-template-columns:minmax(0,1fr);gap:8px}#stage{padding:14px 8px}#sourceImage{max-height:42dvh;max-width:100%;width:auto;height:auto}#previewImage{max-height:30dvh;width:auto;max-width:100%;height:auto}#previewPanel{padding:2px;max-height:31dvh}.actions{margin:5px 0}#status{margin-top:2px;min-height:0}}
-#sourceImage{display:block;max-width:100%;max-height:55dvh;width:auto;height:auto;pointer-events:none;-webkit-user-drag:none}
+@media(max-width:600px){body{padding:6px}h1{font-size:24px;margin-bottom:2px}.toolbar{gap:5px;margin:4px 0}#fileNameInput{width:min(42vw,180px);padding:4px}button{padding:5px 8px}#visuals{grid-template-columns:minmax(0,1fr);gap:8px}#stage{height:42dvh;padding:14px 8px}#previewImage{max-height:30dvh;width:auto;max-width:100%;height:auto}#previewPanel{padding:2px;max-height:31dvh}.actions{margin:5px 0}#status{margin-top:2px;min-height:0}}
+#sourceImage{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 #selection{position:absolute;border:1px solid white;touch-action:none;cursor:move;opacity:.5;z-index:2}
 .shade{position:absolute;background:#0009;pointer-events:none;z-index:1}
 .shade-top,.shade-bottom{left:0;width:100%}
@@ -52,6 +52,7 @@ input[type=file]{max-width:100%}
 .sw{left:0;bottom:0;transform:translate(-50%,50%);cursor:sw-resize}
 .moveHandle{left:50%;bottom:-34px;transform:translateX(-50%);cursor:move}
 .moveHandle::after{width:12px;height:12px}
+body.dragging,body.dragging *{cursor:var(--drag-cursor)!important}
 #status{margin-top:12px;min-height:1.5em}
 @media(max-width:600px){.handle{width:34px;height:34px}.moveHandle{bottom:-36px}}
 </style>
@@ -116,6 +117,18 @@ let file=null,objectUrl=null,crop=null,naturalW=0,naturalH=0,gesture=null;
 function status(message){}
 function bounds(){return img.getBoundingClientRect()}
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function resizeImageStage(){
+  if(!naturalW||!naturalH)return;
+  const stage=document.getElementById('stage');
+  const style=getComputedStyle(stage);
+  const availableW=stage.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+  const availableH=stage.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+  const scale=Math.min(availableW/naturalW,availableH/naturalH);
+  const width=naturalW*scale,height=naturalH*scale;
+  const imageStage=document.getElementById('imageStage');
+  imageStage.style.width=width+'px';
+  imageStage.style.height=height+'px';
+}
 function displayCrop(){
   if(!crop)return;
   const r=bounds(),sx=r.width/naturalW,sy=r.height/naturalH;
@@ -142,9 +155,10 @@ function updatePreview(){
   const ratio=naturalW/naturalH;
   let outW=cw,outH=cw/ratio;
   if(outH<ch){outH=ch;outW=ch*ratio;}
+  const previewScale=Math.min(1,999/Math.max(outW,outH));
   const renderCanvas=document.createElement('canvas');
-  renderCanvas.width=Math.max(1,Math.round(outW));
-  renderCanvas.height=Math.max(1,Math.round(outH));
+  renderCanvas.width=Math.max(1,Math.round(outW*previewScale));
+  renderCanvas.height=Math.max(1,Math.round(outH*previewScale));
   const ctx=renderCanvas.getContext('2d');
   ctx.clearRect(0,0,renderCanvas.width,renderCanvas.height);
   ctx.drawImage(img,x,y,cw,ch,0,0,renderCanvas.width,renderCanvas.height);
@@ -166,6 +180,7 @@ function loadFile(f){
     fileNameInput.value=importedBase.endsWith('-losbified')?importedBase:importedBase+'-losbified';
     fileExtension.textContent=dot>0?f.name.slice(dot):'';
     workspace.style.display='block';
+    resizeImageStage();
     setFullCrop();
     status('');
   };
@@ -191,7 +206,10 @@ selection.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();
   const handle=e.target.dataset.handle||'move';
   const p=point(e,handle!=='move');
-  gesture={pointerId:e.pointerId,handle,start:p,initial:{...crop}};
+  const previousCursor=document.body.style.getPropertyValue('--drag-cursor');
+  document.body.style.setProperty('--drag-cursor',getComputedStyle(e.target).cursor);
+  document.body.classList.add('dragging');
+  gesture={pointerId:e.pointerId,handle,start:p,initial:{...crop},previousCursor};
   selection.setPointerCapture(e.pointerId);
 });
 selection.addEventListener('pointermove',e=>{
@@ -230,11 +248,18 @@ selection.addEventListener('pointermove',e=>{
   downloadReady=false;
   displayCrop();
 });
-function endGesture(e){if(gesture&&gesture.pointerId===e.pointerId)gesture=null}
+function endGesture(e){
+  if(!gesture||gesture.pointerId!==e.pointerId)return;
+  if(gesture.previousCursor)document.body.style.setProperty('--drag-cursor',gesture.previousCursor);
+  else document.body.style.removeProperty('--drag-cursor');
+  document.body.classList.remove('dragging');
+  gesture=null;
+}
 selection.addEventListener('pointerup',endGesture);
 selection.addEventListener('pointercancel',endGesture);
+selection.addEventListener('lostpointercapture',endGesture);
 document.getElementById('resetBtn').onclick=()=>{setFullCrop();status('Crop reset.')};
-window.addEventListener('resize',displayCrop);
+window.addEventListener('resize',()=>{resizeImageStage();displayCrop()});
 
 async function prepareDownload(){
   if(!crop||!file)return;

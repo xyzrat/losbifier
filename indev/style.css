@@ -1,0 +1,158 @@
+@font-face {
+    font-family: "Comic Sans MS";
+    src: url("./comic.ttf") format("truetype");
+}
+:root {
+    --0-1: #000000;
+    --1-1: #090909;
+    --2-1: #151515;
+    --3-1: #3a3a3a;
+    --4-1: #4a4a4a;
+    --1-2: #ffffff;
+    --2-2: #b9b9b9;
+    --3-2: #909090;
+    --2f-2: color-mix(in srgb, var(--2-2) 0%, transparent);
+}
+
+* {
+    overflow: visible;
+}
+
+body {
+    /* background-color: var(--1-1); */
+    background: linear-gradient(0deg, var(--0-1) 0%, var(--1-1) 50%, var(--0-1) 100%) no-repeat fixed;
+    min-height: 100%;
+    font-family: "Comic Sans MS", sans-serif;
+}
+
+hr {
+    border: none;
+    background: linear-gradient(90deg, var(--2f-2), var(--1-2), var(--2f-2));
+    height: 2px;
+    border-radius: 50px;
+    margin: 25px 0;
+}
+ 
+.descr {
+    color: var(--2-2);
+}
+
+p {
+    color: var(--1-2);
+    margin: 0; 
+}
+
+h1 {
+    color: var(--1-2);
+}
+
+.main-body {
+    max-width: 1000px;
+    margin: auto;  
+    container-type: inline-size;
+}
+
+input[type="file"] {
+    color: var(--1-2);
+    font-family: "Comic Sans MS", sans-serif;
+    transform-origin: left top;
+    scale: 1;
+    position: relative;
+    padding: 6px;
+    left: -6px;
+}
+
+input[type="file"]::file-selector-button {
+    color: var(--1-1);
+    background-color: var(--2-2);
+    border-radius: 50px;
+    border: none;
+    font-family: "Comic Sans MS", sans-serif;
+    transition-duration: 350ms;
+    transition-timing-function: cubic-bezier(0.18, 1.85, 0.45, 1);
+}
+
+@media (hover: hover) {
+input[type="file"]::file-selector-button:hover {
+    background-color: var(--1-2);
+    scale: 1.05;
+}
+
+button:hover {
+    background-color: var(--1-2);
+    scale: 1.05;
+}
+}
+
+input[type="file"]::file-selector-button:active {
+    background-color: var(--3-2);
+    transform-origin: center;
+    scale: 0.95;
+}
+
+input[type="text"] {
+    color: var(--1-2);
+    background-color: var(--3-1);
+    border-radius: 50px;
+    border: none;
+    scale: 1;
+    outline: none;
+    font-family: "Comic Sans MS", sans-serif;
+    padding: 0px 7px;
+    transition-duration: 350ms;
+    transition-timing-function: cubic-bezier(0.18, 1.85, 0.45, 1);
+    field-sizing: content;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 77cqw;
+}
+
+input[type="text"]::placeholder {
+    color: var(--2-2);
+}
+
+input[type="text"]:hover {
+    scale: 1.025;
+}
+
+input[type="text"]:focus {
+    background-color: var(--4-1);
+    scale: 1;
+}
+
+.filesettings {
+    max-width: 80%;
+    padding: 2px 0;
+    height: auto;
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: 5px;
+    align-items: center;
+}
+
+#fileinfo {
+    max-width: 100%;
+    flex-wrap: nowrap;
+}
+
+button {
+    color: var(--1-1);
+    background-color: var(--2-2);
+    border-radius: 50px;
+    border: none;
+    font-family: "Comic Sans MS", sans-serif;
+    transition-duration: 350ms;
+    transition-timing-function: cubic-bezier(0.18, 1.85, 0.45, 1);
+    white-space: nowrap;
+}
+
+button:active {
+    background-color: var(--3-2);
+    transform-origin: center;
+    scale: 0.95;
+}
+
+.invis {
+    visibility: hidden;
+}
